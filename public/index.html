@@ -16,7 +16,7 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
 .btn.sm{padding:7px 12px;font-size:14px;margin-top:auto}.btn.full{width:100%;margin-top:12px}.btn:disabled{opacity:.45;cursor:default}
 .btn span{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:99px;background:var(--on-red);color:var(--red);font-size:13px}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.tools{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.tools{position:sticky;top:var(--hh,64px);z-index:15;display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:12px 0;background:var(--bg)}
 input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 #q{flex:1 1 220px}.chips{display:flex;gap:6px}
 .chip{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;cursor:pointer}
@@ -59,6 +59,8 @@ form input,form textarea{display:block;width:100%;margin-top:4px}
   .tag{display:none}
   .btn.sm{width:100%;padding:6px 2px;font-size:11px;line-height:1.2}
   .step{gap:6px}.step button{width:26px;height:26px;font-size:15px}
+  .tools{gap:6px;padding:8px 0}
+  #q{flex:1 1 100%}
 }
 </style>
 </head>
@@ -216,6 +218,10 @@ document.addEventListener('click', e => {
 });
 $('#lbx').onclick = () => $('#lb').close();
 $('#lb').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });  
+const setHH = () => document.documentElement.style.setProperty('--hh', $('header').offsetHeight + 'px');
+addEventListener('resize', setHH);
+addEventListener('load', setHH);
+setHH();
 (async function init() {
   document.title = $('#shop').textContent = SHOP_NAME;
   $('#hint').textContent = HINT;
