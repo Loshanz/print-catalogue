@@ -18,7 +18,7 @@ async function getJSON(url, key) {
 
 async function pages(url, key, pick, hasNext) {
   const out = [];
-  for (let p = 1; p <= 10; p++) {
+  for (let p = 1; p <= 40; p++) {
     const body = await getJSON(url(p), key);
     out.push(...pick(body));
     if (!hasNext(body)) break;
@@ -50,7 +50,10 @@ async function loadCpl() {
   };
   const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const dexById = new Map(), dexBySlug = new Map(), dexByWord = new Map();
+    const genById = new Map(), cplTagsById = new Map();
   for (const d of dex) {
+    if (d.generation != null) genById.set(d.id, d.generation);
+    if (Array.isArray(d.tags)) cplTagsById.set(d.id, d.tags);
     const n = pad(d.pokedex_num);
     if (!n) continue;
     dexById.set(d.id, n);
@@ -91,8 +94,9 @@ async function loadCpl() {
     if (!num) missing.push(m.name);
     return num ? `${num} - ${m.name}` : m.name;
   };
-  const items = models.map(m => ({
+    const items = models.map(m => ({
     id: `cpl-${m.id}`, source: 'cpl', name: withNumber(m), image: m.thumbnail || null,
+    gen: genById.get(m.id) ?? null, cplTags: cplTagsById.get(m.id) ?? [],
   }));
   // Shows up in Vercel runtime logs: designs that still sort to the bottom. Add them to MANUAL_NUMBERS.
   if (missing.length) console.warn('CPL designs without a number:', missing.join(' | '));
