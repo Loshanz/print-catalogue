@@ -32,6 +32,7 @@ const WORD_TAGS = {
     'gigaton ball', 'origin ball', 'openable', 'knitted', 'tera orb',
   ],
   'Poncho Pokeball': ['poncho'],
+  'Gen 1 Pokeball': ['missingno', 'missigno', 'missing no'],
   'Videogame/anime Pokeball': ['korok', 'pochita', 'totoro', 'kirby'],
   'One Piece Pokeball': ['one piece', 'luffy', 'zoro', 'buggy'],
   'Eeveelution Pokeball': ['eevee', 'vaporeon', 'jolteon', 'flareon', 'espeon', 'umbreon', 'leafeon', 'glaceon', 'sylveon'],
@@ -39,9 +40,17 @@ const WORD_TAGS = {
   'Starter Pokeball': ['browt', 'pombon', 'geqcua', 'gecqua', ...STARTER_FINALS],
   'Legendary Pokeball': [], // add names here for legendary designs that have no number
 };
-
+// Designs that get ONLY these tags (plus Pokeball), whatever their number or name would normally give them
+const ONLY_TAGS = [
+  { words: ['brook', 'chopper', 'usopp', 'franky'], tags: ['One Piece Pokeball'] },
+  { words: ['kurama'], tags: ['Videogame/anime Pokeball'] },
+];
+// Words that must NOT trigger a tag even when they contain one of its words ("zoroark" contains "zoro")
+const NEVER = { 'One Piece Pokeball': ['zoroark'] };
 export function tagsFor(item) {
   const name = item.name.toLowerCase();
+  const only = ONLY_TAGS.find(o => o.words.some(w => name.includes(w)));
+  if (only) return ['Pokeball', ...only.tags];
   const m = /(?<!\d)(\d{3,4})(?!\d)/.exec(item.name);
   const num = item.dex ?? (m ? +m[1] : null);
   const tags = new Set();
@@ -54,7 +63,9 @@ export function tagsFor(item) {
     if (LEGENDARY.has(num)) tags.add('Legendary Pokeball');
   }
   if (/\bmega\b/.test(name)) tags.add('Mega evolution Pokeball');
-  for (const [tag, words] of Object.entries(WORD_TAGS))
+  for (const [tag, words] of Object.entries(WORD_TAGS)) {
+    if (NEVER[tag]?.some(w => name.includes(w))) continue;
     if (words.some(w => name.includes(w))) tags.add(tag);
+  }
   return [...tags];
 }
