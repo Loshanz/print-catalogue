@@ -62,6 +62,8 @@ form input,form textarea{display:block;width:100%;margin-top:4px}
   .tools{gap:6px;padding:8px 0}
   #q{flex:1 1 100%}
 }
+.tagrow{display:flex;gap:6px;flex-basis:100%;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.tagrow .chip{white-space:nowrap;flex:none}
 </style>
 </head>
 <body>
@@ -70,8 +72,7 @@ form input,form textarea{display:block;width:100%;margin-top:4px}
   <section id="pricing" class="pricing" hidden><h2>Pricing</h2><p id="pricetext"></p></section>
   <div class="tools">
     <input id="q" type="search" placeholder="Search designs" aria-label="Search designs">
-    <div id="srcs" class="chips"></div>
-    <select id="sort" aria-label="Sort designs"><option value="name">Name</option><option value="time">Shortest print</option><option value="weight">Lightest</option></select>
+    <div id="tags" class="tagrow"></div>
   </div>
   <p id="status" class="status">Loading catalogue…</p>
   <div id="grid" class="grid"></div>
@@ -119,7 +120,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const readCart = () => { try { return JSON.parse(localStorage.getItem('cart') || '{}'); } catch { return {}; } };
 const saveCart = () => { try { localStorage.setItem('cart', JSON.stringify(state.cart)); } catch {} };
-const state = { items: [], q: '', src: 'all', sort: 'name', cart: readCart() };
+const state = { items: [], q: '', tags: new Set(), cart: readCart() };
+const TAG_ORDER = ['Pokeball', 'Classic Pokeball', 'Starter Pokeball', 'Eeveelution Pokeball', 'Legendary Pokeball', 'Mega evolution Pokeball', 'Gen 1 Pokeball', 'Gen 2 Pokeball', 'Gen 3 Pokeball', 'Gen 4 Pokeball', 'Gen 5 Pokeball', 'Gen 6 Pokeball', 'Gen 7 Pokeball', 'Gen 8 Pokeball', 'Gen 9 Pokeball', 'Gen 10 Pokeball', 'One Piece Pokeball'];
 const byId = id => state.items.find(i => i.id === id);
 const hm = s => { if (s == null) return ''; const m = Math.round(s / 60); return `${Math.floor(m / 60)}h ${m % 60}m`; };
 
@@ -138,10 +140,10 @@ function card(i) {
 
 function visible() {
   const q = state.q.trim().toLowerCase();
-  const key = { name: i => i.name.toLowerCase(), time: i => i.printSeconds ?? Infinity, weight: i => i.weightG ?? Infinity }[state.sort];
+  const num = i => { if (i.dex != null) return i.dex; const m = /(?<!\d)(\d{3,4})(?!\d)/.exec(i.name); return m ? +m[1] : Infinity; };
   return state.items
-    .filter(i => (state.src === 'all' || i.source === state.src) && (!q || i.name.toLowerCase().includes(q)))
-    .sort((a, b) => key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0);
+    .filter(i => [...state.tags].every(t => i.tags?.includes(t)) && (!q || i.name.toLowerCase().includes(q)))
+    .sort((a, b) => (num(a) - num(b)) || a.name.localeCompare(b.name));
 }
 
 function render() {
@@ -177,11 +179,12 @@ document.addEventListener('click', e => {
   if (b) setQty(b.dataset.id, (state.cart[b.dataset.id] || 0) + (b.dataset.a === 'inc' ? 1 : -1));
 });
 $('#q').addEventListener('input', e => { state.q = e.target.value; render(); });
-$('#sort').addEventListener('change', e => { state.sort = e.target.value; render(); });
-$('#srcs').addEventListener('click', e => {
-  const c = e.target.closest('[data-src]'); if (!c) return;
-  state.src = c.dataset.src;
-  document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c));
+$('#tags').addEventListener('click', e => {
+  const c = e.target.closest('[data-tag]'); if (!c) return;
+  const t = c.dataset.tag;
+  if (!t) state.tags.clear(); else if (state.tags.has(t)) state.tags.delete(t); else state.tags.add(t);
+  document.querySelectorAll('#tags .chip').forEach(x =>
+    x.setAttribute('aria-pressed', x.dataset.tag ? state.tags.has(x.dataset.tag) : state.tags.size === 0));
   render();
 });
 $('#open').onclick = () => $('#dlg').showModal();
