@@ -1,4 +1,5 @@
 // Server-side only. Keys come from env vars and never reach the browser.
+import { tagsFor } from './tags.js';
 const TTL = (Number(process.env.CACHE_SECONDS) || 86400) * 1000;
 const store = {
   cpl: { at: 0, items: [], error: null },
@@ -125,7 +126,7 @@ async function refresh(name, loader) {
 export async function getCatalogue() {
   await Promise.all([refresh('cpl', loadCpl), refresh('n3d', loadN3d)]);
   return {
-    items: [...store.cpl.items, ...store.n3d.items],
+    items: [...store.cpl.items, ...store.n3d.items].map(i => ({ ...i, tags: tagsFor(i) })),
     degraded: !!(store.cpl.error || store.n3d.error),
   };
 }
