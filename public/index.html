@@ -60,22 +60,43 @@ form input,form textarea{display:block;width:100%;margin-top:4px}
   .btn.sm{width:100%;padding:6px 2px;font-size:11px;line-height:1.2}
   .step{gap:6px}.step button{width:26px;height:26px;font-size:15px}
   .tools{gap:6px;padding:8px 0}
-  #q{flex:1 1 100%}
+  #q{flex:1 1 0;min-width:0}
+  .tools{flex-wrap:nowrap}
 }
-.tagrow{display:flex;gap:6px;flex-basis:100%;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
-.tagrow .chip{white-space:nowrap;flex:none}
+.layout{display:block}
+.side{display:none;position:fixed;left:10px;right:10px;top:var(--ft,120px);max-height:60vh;overflow:auto;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+body.filters-open .side{display:block}
+.side h2{margin:0 0 8px;font-size:15px}
+.tagrow{display:flex;flex-wrap:wrap;gap:6px}
+.tagrow .chip{white-space:nowrap}
+#filterbtn{white-space:nowrap;flex:none}
+@media (min-width:801px){
+  .layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+  .side{display:block;position:sticky;left:auto;right:auto;top:calc(var(--hh,64px) + 12px);max-height:calc(100vh - var(--hh,64px) - 24px);box-shadow:none}
+  .tagrow{flex-direction:column;flex-wrap:nowrap}
+  .tagrow .chip{text-align:left;border-radius:10px}
+  #filterbtn{display:none}
+}  
 </style>
 </head>
 <body>
 <header><div class="wrap bar"><h1 id="shop"></h1><button id="open" class="btn">Request list<span id="count">0</span></button></div></header>
 <main class="wrap">
   <section id="pricing" class="pricing" hidden><h2>Pricing</h2><p id="pricetext"></p></section>
-  <div class="tools">
-    <input id="q" type="search" placeholder="Search designs" aria-label="Search designs">
-    <div id="tags" class="tagrow"></div>
+   <div class="layout">
+    <aside class="side" id="side" aria-label="Filter by tag">
+      <h2>Filter by tag</h2>
+      <div id="tags" class="tagrow"></div>
+    </aside>
+    <div class="content">
+      <div class="tools">
+        <input id="q" type="search" placeholder="Search designs" aria-label="Search designs">
+        <button id="filterbtn" class="chip" aria-expanded="false" aria-controls="side">Tags ▾</button>
+      </div>
+      <p id="status" class="status">Loading catalogue…</p>
+      <div id="grid" class="grid"></div>
+    </div>
   </div>
-  <p id="status" class="status">Loading catalogue…</p>
-  <div id="grid" class="grid"></div>
 </main>
 <dialog id="dlg">
   <div class="dh"><h2>Your request</h2><button id="close" class="x" aria-label="Close">✕</button></div>
@@ -185,6 +206,7 @@ $('#tags').addEventListener('click', e => {
   if (!t) state.tags.clear(); else if (state.tags.has(t)) state.tags.delete(t); else state.tags.add(t);
   document.querySelectorAll('#tags .chip').forEach(x =>
     x.setAttribute('aria-pressed', x.dataset.tag ? state.tags.has(x.dataset.tag) : state.tags.size === 0));
+    $('#filterbtn').textContent = state.tags.size ? `Tags (${state.tags.size}) ▾` : 'Tags ▾';
   render();
 });
 $('#open').onclick = () => $('#dlg').showModal();
@@ -225,6 +247,19 @@ const setHH = () => document.documentElement.style.setProperty('--hh', $('header
 addEventListener('resize', setHH);
 addEventListener('load', setHH);
 setHH();
+const setOpen = open => {
+  document.body.classList.toggle('filters-open', open);
+  $('#filterbtn').setAttribute('aria-expanded', open);
+};
+$('#filterbtn').addEventListener('click', e => {
+  e.stopPropagation();
+  const open = !document.body.classList.contains('filters-open');
+  if (open) document.documentElement.style.setProperty('--ft', ($('.tools').getBoundingClientRect().bottom + 6) + 'px');
+  setOpen(open);
+});
+document.addEventListener('click', e => { if (!e.target.closest('#side')) setOpen(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+addEventListener('scroll', () => setOpen(false), { passive: true });
 (async function init() {
   document.title = $('#shop').textContent = SHOP_NAME;
   $('#hint').textContent = HINT;
