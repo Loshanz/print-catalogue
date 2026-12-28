@@ -77,6 +77,7 @@ body.filters-open .side{display:block}
   .tagrow .chip{text-align:left;border-radius:10px}
   #filterbtn{display:none}
 }  
+#filterbtn{max-width:45%;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -203,10 +204,13 @@ $('#q').addEventListener('input', e => { state.q = e.target.value; render(); });
 $('#tags').addEventListener('click', e => {
   const c = e.target.closest('[data-tag]'); if (!c) return;
   const t = c.dataset.tag;
-  if (!t) state.tags.clear(); else if (state.tags.has(t)) state.tags.delete(t); else state.tags.add(t);
+  const same = state.tags.has(t);
+  state.tags.clear();
+  if (t && !same) state.tags.add(t);
   document.querySelectorAll('#tags .chip').forEach(x =>
     x.setAttribute('aria-pressed', x.dataset.tag ? state.tags.has(x.dataset.tag) : state.tags.size === 0));
-    $('#filterbtn').textContent = state.tags.size ? `Tags (${state.tags.size}) ▾` : 'Tags ▾';
+  $('#filterbtn').textContent = ([...state.tags][0] || 'Tags') + ' ▾';
+  setOpen(false);
   render();
 });
 $('#open').onclick = () => $('#dlg').showModal();
