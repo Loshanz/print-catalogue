@@ -67,5 +67,10 @@ export function tagsFor(item) {
     if (NEVER[tag]?.some(w => name.includes(w))) continue;
     if (words.some(w => name.includes(w))) tags.add(tag);
   }
+  // Fallback: if nothing above gave a generation, use the one CPL3D supplies (covers new generations automatically)
+  if (![...tags].some(t => t.startsWith('Gen '))) {
+    const cg = Number(item.gen);
+    if (cg >= 1 && cg <= 10) tags.add(`Gen ${cg} Pokeball`);
+  }
   return [...tags];
 }
