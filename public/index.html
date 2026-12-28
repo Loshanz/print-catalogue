@@ -121,7 +121,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const readCart = () => { try { return JSON.parse(localStorage.getItem('cart') || '{}'); } catch { return {}; } };
 const saveCart = () => { try { localStorage.setItem('cart', JSON.stringify(state.cart)); } catch {} };
 const state = { items: [], q: '', tags: new Set(), cart: readCart() };
-const TAG_ORDER = ['Pokeball', 'Classic Pokeball', 'Starter Pokeball', 'Eeveelution Pokeball', 'Legendary Pokeball', 'Mega evolution Pokeball', 'Gen 1 Pokeball', 'Gen 2 Pokeball', 'Gen 3 Pokeball', 'Gen 4 Pokeball', 'Gen 5 Pokeball', 'Gen 6 Pokeball', 'Gen 7 Pokeball', 'Gen 8 Pokeball', 'Gen 9 Pokeball', 'Gen 10 Pokeball', 'One Piece Pokeball'];
+const TAG_ORDER = ['Pokeball', 'Classic Pokeball', 'Starter Pokeball', 'Eeveelution Pokeball', 'Legendary Pokeball', 'Mega evolution Pokeball', 'Gen 1 Pokeball', 'Gen 2 Pokeball', 'Gen 3 Pokeball', 'Gen 4 Pokeball', 'Gen 5 Pokeball', 'Gen 6 Pokeball', 'Gen 7 Pokeball', 'Gen 8 Pokeball', 'Gen 9 Pokeball', 'Gen 10 Pokeball', 'One Piece Pokeball', 'Poncho Pokeball', 'Videogame/anime Pokeball'];
 const byId = id => state.items.find(i => i.id === id);
 const hm = s => { if (s == null) return ''; const m = Math.round(s / 60); return `${Math.floor(m / 60)}h ${m % 60}m`; };
 
@@ -235,9 +235,9 @@ setHH();
     state.items = (await r.json()).items;
   } catch { $('#status').textContent = 'The catalogue couldn’t be loaded. Please refresh in a minute.'; return; }
   for (const id of Object.keys(state.cart)) if (!byId(id)) delete state.cart[id];
-  const srcs = [...new Set(state.items.map(i => i.source))].filter(s => SOURCE_LABELS[s]);
-  if (srcs.length > 1) $('#srcs').innerHTML = ['all', ...srcs].map(s =>
-    `<button class="chip" data-src="${s}" aria-pressed="${s === 'all'}">${s === 'all' ? 'All' : esc(SOURCE_LABELS[s])}</button>`).join('');
+    const present = new Set(state.items.flatMap(i => i.tags || []));
+  $('#tags').innerHTML = ['', ...TAG_ORDER.filter(t => present.has(t))].map(t =>
+    `<button class="chip" data-tag="${esc(t)}" aria-pressed="${t === ''}">${t ? esc(t) : 'All'}</button>`).join('');
   render(); renderCart();
 })();
 </script>
