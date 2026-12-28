@@ -142,7 +142,7 @@ function visible() {
   const q = state.q.trim().toLowerCase();
   const num = i => { if (i.dex != null) return i.dex; const m = /(?<!\d)(\d{3,4})(?!\d)/.exec(i.name); return m ? +m[1] : Infinity; };
   return state.items
-    .filter(i => [...state.tags].every(t => i.tags?.includes(t)) && (!q || i.name.toLowerCase().includes(q)))
+    .filter(i => (!state.tags.size || [...state.tags].some(t => i.tags?.includes(t))) && (!q || i.name.toLowerCase().includes(q)))
     .sort((a, b) => (num(a) - num(b)) || a.name.localeCompare(b.name));
 }
 
