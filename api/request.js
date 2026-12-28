@@ -3,6 +3,7 @@ import { getCatalogue } from './_lib/catalogue.js';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const line = s => String(s ?? '').replace(/[\r\n]+/g, ' ').trim();
 const LABEL = { cpl: 'CPL3D', n3d: 'N3D' };
+const label = i => LABEL[i.source] || i.tags[0];
 const hm = s => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}h ${m % 60}m`; };
 
 export default async function handler(req, res) {
@@ -28,11 +29,11 @@ export default async function handler(req, res) {
   const ref = 'REQ-' + Date.now().toString(36).toUpperCase();
   const text = [
     ref, `From: ${name} <${email}>`, '',
-    ...lines.map(l => `${l.qty} x ${l.item.name} [${LABEL[l.item.source]}]`),
+    ...lines.map(l => `${l.qty} x ${l.item.name} [${label(l.item)}]`),
     '', 'Notes:', notes || '(none)',
   ].join('\n');
   const html = `<h2>${esc(ref)}</h2><p><b>${esc(name)}</b> &lt;${esc(email)}&gt;</p><ul>${lines.map(l =>
-    `<li>${l.qty} &times; ${esc(l.item.name)} <small>(${LABEL[l.item.source]})</small></li>`).join('')}</ul>
+    `<li>${l.qty} &times; ${esc(l.item.name)} <small>(${label(l.item)})</small></li>`).join('')}</ul>
     <p><b>Notes</b><br>${esc(notes || '(none)').replace(/\n/g, '<br>')}</p>`;
 
   try {

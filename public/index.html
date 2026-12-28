@@ -18,7 +18,8 @@ h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .tools{position:sticky;top:var(--hh,64px);z-index:15;display:flex;flex-wrap:wrap;gap:10px;margin:0;padding:12px 0;background:var(--bg)}
 input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
-#q{flex:1 1 220px}.chips{display:flex;gap:6px}
+#q{flex:1 1 220px}
+.cats{flex:0 0 100%;display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.chips{display:flex;gap:6px}
 .chip{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .status{color:var(--mute);padding:24px 0}
@@ -61,7 +62,7 @@ form input,form textarea{display:block;width:100%;margin-top:4px}
   .step{gap:6px}.step button{width:26px;height:26px;font-size:15px}
   .tools{gap:6px;padding:8px 0}
   #q{flex:1 1 0;min-width:0}
-  .tools{flex-wrap:nowrap}
+  .cats{gap:6px}.cats .chip{padding:7px 10px;font-size:13px}
 }
 .layout{display:block}
 .side{display:none;position:fixed;left:10px;right:10px;top:var(--ft,120px);max-height:60vh;overflow:auto;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 32px rgba(0,0,0,.3)}
@@ -93,6 +94,11 @@ body.filters-open .side{display:block}
       <div class="tools">
         <input id="q" type="search" placeholder="Search designs" aria-label="Search designs">
         <button id="filterbtn" class="chip" aria-expanded="false" aria-controls="side">Tags ▾</button>
+        <div id="cats" class="cats" role="group" aria-label="Category">
+          <button class="chip" data-cat="balls" aria-pressed="true">Pokeballs</button>
+          <button class="chip" data-cat="cups" aria-pressed="false">Cup Pokemon</button>
+          <button class="chip" data-cat="keychains" aria-pressed="false">Keychains</button>
+        </div>
       </div>
       <p id="status" class="status">Loading catalogue…</p>
       <div id="grid" class="grid"></div>
@@ -142,8 +148,9 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const readCart = () => { try { return JSON.parse(localStorage.getItem('cart') || '{}'); } catch { return {}; } };
 const saveCart = () => { try { localStorage.setItem('cart', JSON.stringify(state.cart)); } catch {} };
-const state = { items: [], q: '', tags: new Set(), cart: readCart() };
+const state = { items: [], cat: 'balls', q: '', tags: new Set(), cart: readCart() };
 const TAG_ORDER = ['Pokeball', 'Classic Pokeball', 'Starter Pokeball', 'Eeveelution Pokeball', 'Legendary Pokeball', 'Mega evolution Pokeball', 'Gen 1 Pokeball', 'Gen 2 Pokeball', 'Gen 3 Pokeball', 'Gen 4 Pokeball', 'Gen 5 Pokeball', 'Gen 6 Pokeball', 'Gen 7 Pokeball', 'Gen 8 Pokeball', 'Gen 9 Pokeball', 'Gen 10 Pokeball', 'One Piece Pokeball', 'Poncho Pokeball', 'Videogame/anime Pokeball'];
+const CAT_TAGS = { balls: TAG_ORDER, cups: ['Cup Pokemon', 'Teapot Pokemon'], keychains: ['Knitted keychain', 'Acrylic keychain'] };
 const byId = id => state.items.find(i => i.id === id);
 const hm = s => { if (s == null) return ''; const m = Math.round(s / 60); return `${Math.floor(m / 60)}h ${m % 60}m`; };
 
@@ -164,15 +171,20 @@ function visible() {
   const q = state.q.trim().toLowerCase();
   const num = i => { if (i.dex != null) return i.dex; const m = /(?<!\d)(\d{3,4})(?!\d)/.exec(i.name); return m ? +m[1] : Infinity; };
   return state.items
-    .filter(i => (!state.tags.size || [...state.tags].some(t => i.tags?.includes(t))) && (!q || i.name.toLowerCase().includes(q)))
-    .sort((a, b) => (num(a) - num(b)) || a.name.localeCompare(b.name));
+    .filter(i => i.cat === state.cat && (!state.tags.size || [...state.tags].some(t => i.tags?.includes(t))) && (!q || i.name.toLowerCase().includes(q)))
+    .sort((a, b) => {
+      let d = 0;
+      if (state.cat === 'balls') d = num(a) - num(b);
+      else if (state.cat === 'cups') d = a.order[0] - b.order[0] || a.order[1] - b.order[1];
+      return d || a.name.localeCompare(b.name);
+    });
 }
 
 function render() {
   const list = visible();
   $('#grid').innerHTML = list.map(card).join('');
   $('#status').hidden = !!list.length;
-  $('#status').textContent = state.items.length ? 'Nothing matches that search. Try a shorter name.' : 'No designs are listed right now. Please check back soon.';
+  $('#status').textContent = state.items.some(i => i.cat === state.cat) ? 'Nothing matches that search. Try a shorter name.' : 'No designs are listed right now. Please check back soon.';
 }
 
 function renderCart() {
@@ -182,8 +194,12 @@ function renderCart() {
   $('#lines').innerHTML = ids.length
     ? ids.map(id => `<div class="line"><span>${esc(byId(id).name)}</span><div class="step"><button data-a="dec" data-id="${esc(id)}" aria-label="Remove one">−</button><b>${state.cart[id]}</b><button data-a="inc" data-id="${esc(id)}" aria-label="Add one">+</button></div></div>`).join('')
     : '<p class="status">Your list is empty. Add designs from the catalogue to request them.</p>';
+  const balls = ids.reduce((s, id) => s + (byId(id).cat === 'balls' ? state.cart[id] : 0), 0);
+  const others = total - balls;
   $('#est').hidden = !total;
-  $('#est').textContent = `Estimated total: ${CURRENCY}${estimate(total).toFixed(2)} for ${total} item${total === 1 ? '' : 's'}, excluding shipping. Your final price is confirmed in your quote.`;
+  $('#est').textContent = (balls ? `Estimated total for ${balls} Pokeball${balls === 1 ? '' : 's'}: ${CURRENCY}${estimate(balls).toFixed(2)}, excluding shipping. ` : '')
+    + (others ? `${others} other item${others === 1 ? ' is' : 's are'} priced in your quote. ` : '')
+    + 'Your final price is confirmed in your quote.';
   $('#send').disabled = !ids.length;
 }
 
@@ -212,6 +228,23 @@ $('#tags').addEventListener('click', e => {
   $('#filterbtn').textContent = ([...state.tags][0] || 'Tags') + ' ▾';
   setOpen(false);
   render();
+});
+function renderTags() {
+  const present = new Set(state.items.filter(i => i.cat === state.cat).flatMap(i => i.tags || []));
+  const list = state.cat === 'balls' ? TAG_ORDER.filter(t => present.has(t)) : CAT_TAGS[state.cat];
+  $('#tags').innerHTML = ['', ...list].map(t =>
+    `<button class="chip" data-tag="${esc(t)}" aria-pressed="${t === ''}">${t ? esc(t) : 'All'}</button>`).join('');
+  $('#filterbtn').textContent = 'Tags ▾';
+  $('#pricing').hidden = state.cat !== 'balls' || !PRICING_TEXT.trim();
+}
+$('#cats').addEventListener('click', e => {
+  const c = e.target.closest('[data-cat]'); if (!c) return;
+  state.cat = c.dataset.cat;
+  state.tags.clear();
+  document.querySelectorAll('#cats .chip').forEach(x => x.setAttribute('aria-pressed', x === c));
+  renderTags();
+  if (state.items.length) render();
+  scrollTo(0, 0);
 });
 $('#open').onclick = () => $('#dlg').showModal();
 $('#close').onclick = () => $('#dlg').close();
@@ -274,9 +307,7 @@ addEventListener('scroll', () => setOpen(false), { passive: true });
     state.items = (await r.json()).items;
   } catch { $('#status').textContent = 'The catalogue couldn’t be loaded. Please refresh in a minute.'; return; }
   for (const id of Object.keys(state.cart)) if (!byId(id)) delete state.cart[id];
-    const present = new Set(state.items.flatMap(i => i.tags || []));
-  $('#tags').innerHTML = ['', ...TAG_ORDER.filter(t => present.has(t))].map(t =>
-    `<button class="chip" data-tag="${esc(t)}" aria-pressed="${t === ''}">${t ? esc(t) : 'All'}</button>`).join('');
+  renderTags();
   render(); renderCart();
 })();
 </script>
