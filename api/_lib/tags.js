@@ -33,7 +33,7 @@ const WORD_TAGS = {
   ],
   'Poncho Pokeball': ['poncho'],
   'Gen 1 Pokeball': ['missingno', 'missigno', 'missing no'],
-  'Videogame/anime Pokeball': ['korok', 'pochita', 'totoro', 'kirby'],
+  'Videogame/anime Pokeball': ['korok', 'pochita', 'totoro', 'kirby', 'iron man', 'captain america'],
   'One Piece Pokeball': ['one piece', 'luffy', 'zoro', 'buggy'],
   'Eeveelution Pokeball': ['eevee', 'vaporeon', 'jolteon', 'flareon', 'espeon', 'umbreon', 'leafeon', 'glaceon', 'sylveon'],
   'Gen 10 Pokeball': ['browt', 'pombon', 'geqcua', 'gecqua'],
@@ -63,6 +63,8 @@ export function tagsFor(item) {
     if (LEGENDARY.has(num)) tags.add('Legendary Pokeball');
   }
   if (/\bmega\b/.test(name)) tags.add('Mega evolution Pokeball');
+    // Classic: anything with the word "team" in the name, plus these standalone ball names
+  if (/\b(team|clone ball|dark ball|gs ball|unite ball)\b/.test(name)) tags.add('Classic Pokeball');
   for (const [tag, words] of Object.entries(WORD_TAGS)) {
     if (NEVER[tag]?.some(w => name.includes(w))) continue;
     if (words.some(w => name.includes(w))) tags.add(tag);
