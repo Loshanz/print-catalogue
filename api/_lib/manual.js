@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { POKEDEX } from './pokedex.js';
 
 const FOLDERS = [
-  { dir: 'cups', cat: 'cups', tag: 'Cup Pokemon' },
-  { dir: 'teapots', cat: 'cups', tag: 'Teapot Pokemon' },
+  { dir: 'cups', cat: 'cups', tag: 'Cup Pokemon', suffix: 'Chill Cup' },
+  { dir: 'teapots', cat: 'cups', tag: 'Teapot Pokemon', suffix: 'Teapot' },
   { dir: 'knitted-keychains', cat: 'keychains', tag: 'Knitted keychain' },
   { dir: 'acrylic-keychains', cat: 'keychains', tag: 'Acrylic keychain' },
 ];
@@ -17,6 +17,12 @@ const norm = s => s.toLowerCase().replace(/♀/g, ' f ').replace(/♂/g, ' m ')
 const DEX = [...POKEDEX, 'Browt', 'Pombon', 'Gecqua']
   .map((n, i) => [` ${norm(n)} `, i + 1]).sort((a, b) => b[0].length - a[0].length);
 
+// "Alolan-Vulpix-in-the-chill-cup-1" -> "Alolan Vulpix": drop everything from the description onwards
+const pokemonName = base => base.replace(/[-_]+/g, ' ')
+  .replace(/\s*\b(in the chill cup|chill cup|teapot|3d print)\b.*$/i, '')
+  .replace(/\s*\bfemale$/i, '♀').replace(/\s*\bmale$/i, '♂')
+  .replace(/(^|\s)\p{Ll}/gu, c => c.toUpperCase()).trim();
+
 // [Pokédex number, 0 = original form or 1-4 = regional variant]
 function order(name) {
   const n = ` ${norm(name)} `;
@@ -26,11 +32,12 @@ function order(name) {
 }
 
 export function loadManual() {
-  return FOLDERS.flatMap(({ dir, cat, tag }) => {
+  return FOLDERS.flatMap(({ dir, cat, tag, suffix }) => {
     let files = [];
     try { files = readdirSync(join(process.cwd(), 'public', 'designs', dir)); } catch {}
     return files.filter(f => /\.(jpe?g|png|webp|gif)$/i.test(f)).map(f => {
-      const name = f.replace(/\.[^.]+$/, '').replace(/_/g, ' ').trim();
+      const base = f.replace(/\.[^.]+$/, '');
+      const name = suffix ? `${pokemonName(base)} ${suffix}` : base.replace(/_/g, ' ').trim();
       return {
         id: `own-${dir}-${f}`, source: 'own', cat, name, tags: [tag],
         image: `/designs/${dir}/${encodeURIComponent(f)}`,
